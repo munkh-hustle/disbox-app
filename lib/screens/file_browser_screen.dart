@@ -1495,7 +1495,75 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       final tempDir = await getTemporaryDirectory();
       final tempFile = File('${tempDir.path}/$fileName');
       await tempFile.writeAsString(jsonData, encoding: utf8);
-      
+
+      if (Platform.isWindows) {
+        // On Windows the share sheet is unreliable, so export the whole JSON
+        // file directly. Prefer a real "Save As" dialog; fall back to the
+        // Downloads folder if the dialog is unavailable or fails.
+        String? savedPath;
+        try {
+          // In file_picker v13, saveFile() requires the raw bytes and returns
+          // the saved file's Uri (null if the user cancelled).
+          final savedUri = await FilePicker.saveFile(
+            dialogTitle: 'Export Configuration',
+            fileName: fileName,
+            bytes: Uint8List.fromList(utf8.encode(jsonData)),
+            mimeType: 'application/json',
+          );
+          if (savedUri != null) {
+            savedPath = savedUri.toFilePath();
+          }
+        } catch (e) {
+          debugPrint('[EXPORT] Save dialog failed, falling back to Downloads: $e');
+        }
+
+        if (savedPath != null && savedPath.isNotEmpty) {
+          // saveFile already wrote the bytes; this is a safety re-write in
+          // case the platform implementation only returned a Uri.
+          await File(savedPath).writeAsString(jsonData, encoding: utf8);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Configuration exported to: $savedPath')),
+            );
+          }
+        } else if (savedPath == null) {
+          // User cancelled the save dialog - nothing more to do
+          debugPrint('[EXPORT] Save dialog cancelled by user');
+        } else {
+          // Fallback: write to the Downloads folder
+          try {
+            final downloadsDir =
+                await getDownloadsDirectory() ??
+                await getApplicationDocumentsDirectory();
+            final exportFile = File(
+              '${downloadsDir.path}${Platform.pathSeparator}$fileName',
+            );
+            await exportFile.writeAsString(jsonData, encoding: utf8);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Configuration exported to: ${exportFile.path}'),
+                ),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Export failed: $e')),
+              );
+            }
+          }
+        }
+
+        // Clean up temporary file
+        try {
+          await tempFile.delete();
+        } catch (e) {
+          debugPrint('Failed to delete temporary file: $e');
+        }
+        return;
+      }
+
       // Share the file with proper filename and webhook name in text
       final result = await Share.shareXFiles(
         [XFile(tempFile.path, mimeType: 'application/json')],
@@ -1588,67 +1656,116 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       // Trim whitespace from webhook URL (common issue when copying/sharing)
       final webhookUrl = (data['webhook_url'] as String).trim();
       final accountId = (data['account_id'] as String).trim();
-      
-      // Confirm import
-      final confirmed = await showDialog<bool>(
+
+      // Current in-memory config (used to decide merge vs replace behavior)
+      final prefs = await SharedPreferences.getInstance();
+      final currentWebhookUrl = (prefs.getString('webhook_url') ?? '').trim();
+      final isSameWebhook =
+          currentWebhookUrl.isNotEmpty && currentWebhookUrl == webhookUrl;
+
+      // Ask the user how to import: Merge (keep existing + add new) or Replace
+      final choice = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Import Configuration'),
           content: Text(
-            'This will replace your current Disbox configuration with the one from the file.\n\n'
-            'Account ID: ${accountId.substring(0, math.min(20, accountId.length))}...\n\n'
-            'Do you want to continue?',
+            isSameWebhook
+                ? 'The selected file belongs to the SAME webhook currently open.\n\n'
+                    '• Merge: keeps your existing files and adds only the new ones from the file.\n'
+                    '• Replace: discards the current file list and uses only the file\'s contents.\n\n'
+                    'Account ID: ${accountId.substring(0, math.min(20, accountId.length))}...'
+                : 'The selected file belongs to a DIFFERENT webhook than the one currently open.\n\n'
+                    '• Merge: switch to that webhook and add its files on top of what is stored there.\n'
+                    '• Replace: switch to that webhook and overwrite its stored file list.\n\n'
+                    'Account ID: ${accountId.substring(0, math.min(20, accountId.length))}...',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(context, null),
               child: const Text('Cancel'),
             ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'replace'),
+              child: const Text('Replace'),
+            ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Import'),
+              onPressed: () => Navigator.pop(context, 'merge'),
+              child: const Text('Merge'),
             ),
           ],
         ),
       );
-      
-      if (confirmed != true) {
+
+      if (choice == null) {
         return;
       }
-      
+
       // Save the new configuration
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setString('webhook_url', webhookUrl);
       await prefs.setString('account_id', accountId);
 
       // Reinitialize the service with the new configuration FIRST
       // This ensures the correct account ID is generated for the new webhook
       await _disboxService.setWebhookUrl(webhookUrl);
-      
+
       // Import file tree if available (version 2.0+)
       if (data.containsKey('file_tree') && data['file_tree'] is List) {
         final fileListJson = data['file_tree'] as List;
-        
+
         // Convert JSON list to DisboxFile objects
-        final fileList = <DisboxFile>[];
+        final incomingFiles = <DisboxFile>[];
         for (final item in fileListJson) {
           if (item is Map<String, dynamic>) {
-            fileList.add(DisboxFile.fromJson(item));
+            incomingFiles.add(DisboxFile.fromJson(item));
           }
         }
-        
-        // Save the imported file tree to local storage
-        // Now it will be saved under the correct account ID
-        await _disboxService.saveFileTreeFromList(fileList);
-        
+
+        int addedCount = 0;
+        List<DisboxFile> mergedList;
+
+        if (choice == 'merge') {
+          // Load the existing file tree for this webhook (already active after
+          // setWebhookUrl) and keep everything we already have.
+          final existingFiles = await _disboxService.getFileTreeList();
+
+          // De-duplicate by path (case-sensitive) so merging the same month's
+          // file twice doesn't create duplicates. Existing entries win.
+          final byPath = <String, DisboxFile>{};
+          for (final f in existingFiles) {
+            byPath[f.path] = f;
+          }
+          for (final f in incomingFiles) {
+            if (!byPath.containsKey(f.path)) {
+              byPath[f.path] = f;
+              addedCount++;
+            }
+          }
+          mergedList = byPath.values.toList();
+        } else {
+          mergedList = incomingFiles;
+          addedCount = incomingFiles.length;
+        }
+
+        // Save the merged/imported file tree to local storage
+        // under the correct account ID
+        await _disboxService.saveFileTreeFromList(mergedList);
+
         // CRITICAL: Reload the file tree into memory after saving
         // The in-memory _fileTree still has the old data from before import
         await _disboxService.reloadFileTree();
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(choice == 'merge'
+                ? 'Merged $addedCount new item(s); total ${mergedList.length} in vault'
+                : 'Configuration and files replaced (${mergedList.length} items)'),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Configuration imported successfully')),
+        );
       }
-      
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Configuration and files imported successfully')),
-      );
       
       // Reload files
       setState(() {
