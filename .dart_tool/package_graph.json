@@ -59,7 +59,7 @@
     },
     {
       "name": "flutter_local_notifications",
-      "version": "23.0.0-dev.3",
+      "version": "23.0.4",
       "dependencies": [
         "clock",
         "flutter",
@@ -121,10 +121,8 @@
     },
     {
       "name": "crypto",
-      "version": "3.0.7",
-      "dependencies": [
-        "typed_data"
-      ]
+      "version": "3.0.8",
+      "dependencies": []
     },
     {
       "name": "intl",
@@ -179,7 +177,7 @@
     },
     {
       "name": "file_picker",
-      "version": "13.1.0",
+      "version": "13.4.1",
       "dependencies": [
         "android_file_picker",
         "cross_file",
@@ -253,6 +251,7 @@
       "dependencies": [
         "characters",
         "collection",
+        "listen",
         "material_color_utilities",
         "meta",
         "sky_engine",
@@ -294,7 +293,7 @@
     },
     {
       "name": "vector_math",
-      "version": "2.4.3",
+      "version": "2.4.4",
       "dependencies": []
     },
     {
@@ -330,7 +329,7 @@
     },
     {
       "name": "test_api",
-      "version": "0.7.12",
+      "version": "0.7.14",
       "dependencies": [
         "async",
         "boolean_selector",
@@ -345,7 +344,7 @@
     },
     {
       "name": "timezone",
-      "version": "0.11.1",
+      "version": "0.11.2",
       "dependencies": [
         "http",
         "path"
@@ -353,7 +352,7 @@
     },
     {
       "name": "flutter_local_notifications_platform_interface",
-      "version": "13.0.0-dev.1",
+      "version": "13.0.0",
       "dependencies": [
         "plugin_platform_interface",
         "timezone"
@@ -361,7 +360,7 @@
     },
     {
       "name": "flutter_local_notifications_web",
-      "version": "2.0.0-dev.1",
+      "version": "2.0.0",
       "dependencies": [
         "collection",
         "flutter",
@@ -372,7 +371,7 @@
     },
     {
       "name": "flutter_local_notifications_windows",
-      "version": "4.0.0-dev.2",
+      "version": "4.0.1",
       "dependencies": [
         "ffi",
         "flutter",
@@ -384,7 +383,7 @@
     },
     {
       "name": "flutter_local_notifications_linux",
-      "version": "9.0.0-dev.2",
+      "version": "9.0.0",
       "dependencies": [
         "dbus",
         "ffi",
@@ -405,7 +404,7 @@
     },
     {
       "name": "web",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "dependencies": []
     },
     {
@@ -546,13 +545,6 @@
       ]
     },
     {
-      "name": "typed_data",
-      "version": "1.4.0",
-      "dependencies": [
-        "collection"
-      ]
-    },
-    {
       "name": "nested",
       "version": "1.0.0",
       "dependencies": [
@@ -581,7 +573,7 @@
     },
     {
       "name": "permission_handler_platform_interface",
-      "version": "4.4.1",
+      "version": "4.5.0",
       "dependencies": [
         "flutter",
         "meta",
@@ -590,7 +582,7 @@
     },
     {
       "name": "permission_handler_windows",
-      "version": "0.2.2",
+      "version": "0.2.4",
       "dependencies": [
         "flutter",
         "permission_handler_platform_interface"
@@ -608,7 +600,7 @@
     },
     {
       "name": "permission_handler_apple",
-      "version": "9.6.2",
+      "version": "9.6.5",
       "dependencies": [
         "flutter",
         "permission_handler_platform_interface",
@@ -617,7 +609,7 @@
     },
     {
       "name": "permission_handler_android",
-      "version": "14.1.0",
+      "version": "14.1.1",
       "dependencies": [
         "flutter",
         "permission_handler_platform_interface"
@@ -625,7 +617,7 @@
     },
     {
       "name": "file_picker_web",
-      "version": "4.0.0",
+      "version": "4.2.2",
       "dependencies": [
         "cross_file",
         "file_picker_platform_interface",
@@ -638,7 +630,7 @@
     },
     {
       "name": "windows_file_picker",
-      "version": "2.0.0",
+      "version": "2.0.2",
       "dependencies": [
         "cross_file",
         "ffi",
@@ -651,7 +643,7 @@
     },
     {
       "name": "file_picker_linux",
-      "version": "2.0.1",
+      "version": "2.0.5",
       "dependencies": [
         "cross_file",
         "dbus",
@@ -662,7 +654,7 @@
     },
     {
       "name": "file_picker_darwin",
-      "version": "2.1.2",
+      "version": "2.5.2",
       "dependencies": [
         "cross_file",
         "file_picker_platform_interface",
@@ -672,7 +664,7 @@
     },
     {
       "name": "android_file_picker",
-      "version": "2.0.0",
+      "version": "2.2.2",
       "dependencies": [
         "cross_file",
         "file_picker_platform_interface",
@@ -682,7 +674,7 @@
     },
     {
       "name": "file_picker_platform_interface",
-      "version": "4.0.0",
+      "version": "4.3.0",
       "dependencies": [
         "cross_file",
         "flutter",
@@ -784,18 +776,21 @@
     },
     {
       "name": "shared_preferences_foundation",
-      "version": "2.5.7",
+      "version": "2.6.2",
       "dependencies": [
+        "ffi",
         "flutter",
         "meta",
+        "objective_c",
         "shared_preferences_platform_interface"
       ]
     },
     {
       "name": "shared_preferences_android",
-      "version": "2.4.28",
+      "version": "2.5.5",
       "dependencies": [
         "flutter",
+        "jni",
         "meta",
         "shared_preferences_platform_interface"
       ]
@@ -838,6 +833,13 @@
       "version": "0.13.0",
       "dependencies": [
         "collection"
+      ]
+    },
+    {
+      "name": "listen",
+      "version": "1.0.1",
+      "dependencies": [
+        "meta"
       ]
     },
     {
@@ -931,7 +933,7 @@
     },
     {
       "name": "dbus",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": [
         "args",
         "ffi",
@@ -972,7 +974,7 @@
     },
     {
       "name": "objective_c",
-      "version": "9.6.2",
+      "version": "9.6.4",
       "dependencies": [
         "code_assets",
         "collection",
@@ -985,7 +987,7 @@
     },
     {
       "name": "jni_flutter",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "dependencies": [
         "flutter",
         "jni"
@@ -993,7 +995,7 @@
     },
     {
       "name": "jni",
-      "version": "1.1.0",
+      "version": "1.2.1",
       "dependencies": [
         "args",
         "collection",
@@ -1006,8 +1008,15 @@
       ]
     },
     {
+      "name": "typed_data",
+      "version": "1.4.0",
+      "dependencies": [
+        "collection"
+      ]
+    },
+    {
       "name": "vm_service",
-      "version": "15.3.0",
+      "version": "15.4.0",
       "dependencies": []
     },
     {
@@ -1054,7 +1063,7 @@
     },
     {
       "name": "code_assets",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "dependencies": [
         "collection",
         "hooks",
