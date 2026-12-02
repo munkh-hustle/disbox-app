@@ -1495,7 +1495,68 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
       final tempDir = await getTemporaryDirectory();
       final tempFile = File('${tempDir.path}/$fileName');
       await tempFile.writeAsString(jsonData, encoding: utf8);
-      
+
+      if (Platform.isWindows) {
+        // On Windows the share sheet is unreliable, so export the whole JSON
+        // file directly. Prefer a real "Save As" dialog; fall back to the
+        // Downloads folder if the dialog is unavailable or fails.
+        String? savedPath;
+        try {
+          savedPath = await FilePicker.saveFile(
+            dialogTitle: 'Export Configuration',
+            fileName: fileName,
+            type: FileType.custom,
+            allowedExtensions: ['json'],
+          );
+        } catch (e) {
+          debugPrint('[EXPORT] Save dialog failed, falling back to Downloads: $e');
+        }
+
+        if (savedPath != null && savedPath.isNotEmpty) {
+          await File(savedPath).writeAsString(jsonData, encoding: utf8);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Configuration exported to: $savedPath')),
+            );
+          }
+        } else if (savedPath == null) {
+          // User cancelled the save dialog - nothing more to do
+          debugPrint('[EXPORT] Save dialog cancelled by user');
+        } else {
+          // Fallback: write to the Downloads folder
+          try {
+            final downloadsDir =
+                await getDownloadsDirectory() ??
+                await getApplicationDocumentsDirectory();
+            final exportFile = File(
+              '${downloadsDir.path}${Platform.pathSeparator}$fileName',
+            );
+            await exportFile.writeAsString(jsonData, encoding: utf8);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Configuration exported to: ${exportFile.path}'),
+                ),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Export failed: $e')),
+              );
+            }
+          }
+        }
+
+        // Clean up temporary file
+        try {
+          await tempFile.delete();
+        } catch (e) {
+          debugPrint('Failed to delete temporary file: $e');
+        }
+        return;
+      }
+
       // Share the file with proper filename and webhook name in text
       final result = await Share.shareXFiles(
         [XFile(tempFile.path, mimeType: 'application/json')],
