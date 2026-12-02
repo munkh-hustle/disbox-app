@@ -1502,17 +1502,24 @@ class _FileBrowserScreenState extends State<FileBrowserScreen> {
         // Downloads folder if the dialog is unavailable or fails.
         String? savedPath;
         try {
-          savedPath = await FilePicker.saveFile(
+          // In file_picker v13, saveFile() requires the raw bytes and returns
+          // the saved file's Uri (null if the user cancelled).
+          final savedUri = await FilePicker.saveFile(
             dialogTitle: 'Export Configuration',
             fileName: fileName,
-            type: FileType.custom,
-            allowedExtensions: ['json'],
+            bytes: Uint8List.fromList(utf8.encode(jsonData)),
+            mimeType: 'application/json',
           );
+          if (savedUri != null) {
+            savedPath = savedUri.toFilePath();
+          }
         } catch (e) {
           debugPrint('[EXPORT] Save dialog failed, falling back to Downloads: $e');
         }
 
         if (savedPath != null && savedPath.isNotEmpty) {
+          // saveFile already wrote the bytes; this is a safety re-write in
+          // case the platform implementation only returned a Uri.
           await File(savedPath).writeAsString(jsonData, encoding: utf8);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
