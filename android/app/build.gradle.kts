@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    // Built-in Kotlin (AGP 9): do NOT apply org.jetbrains.kotlin.android here.
+    // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -13,7 +13,9 @@ plugins {
 // android.ndkVersion to that installed version here.
 android {
     namespace = "com.example.flutter_disbox"
-    compileSdk = flutter.compileSdkVersion
+    // Pinned to 37: flutter_local_notifications, permission_handler_android and
+    // androidx.core 1.19.0 require compiling against Android SDK 37 (backward compatible).
+    compileSdk = 37
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -37,7 +39,7 @@ android {
     }
     
     dependencies {
-        coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+        coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     }
 }
 
